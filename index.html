@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestão de Obras</title>
+<style>
+:root {
+  --primary:#17365d;
+  --blue:#2463a5;
+  --bg:#f3f5f8;
+  --white:#fff;
+  --green:#16834a;
+  --red:#c0392b;
+  --orange:#b45309;
+  --text:#253247;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Arial,sans-serif;
+}
+header{
+  background:var(--primary);color:white;
+  padding:20px;
+}
+header h1{margin:0;font-size:22px}
+header p{margin:6px 0 0;font-size:13px;opacity:.8}
+nav{
+  display:flex;gap:6px;padding:10px;
+  background:white;overflow-x:auto;
+  position:sticky;top:0;z-index:10;
+  box-shadow:0 2px 5px #0001;
+}
+nav button{
+  border:0;padding:11px 14px;border-radius:7px;
+  background:#edf1f6;color:var(--primary);
+  font-weight:bold;white-space:nowrap;cursor:pointer;
+}
+nav button.active{background:var(--primary);color:white}
+main{max-width:1180px;margin:auto;padding:18px}
+.page{display:none}
+.page.active{display:block}
+h2{font-size:20px;margin:5px 0 16px}
+h3{font-size:16px;margin:0 0 12px}
+.cards{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));
+  gap:12px;margin-bottom:20px;
+}
+.card{
+  background:white;padding:17px;border-radius:10px;
+  box-shadow:0 2px 7px #0000000a;
+}
+.card small{color:#68758a;font-size:12px}
+.card strong{display:block;font-size:21px;margin-top:9px;color:var(--primary)}
+.card strong.green{color:var(--green)}
+.card strong.red{color:var(--red)}
+.card strong.orange{color:var(--orange)}
+.panel{
+  background:white;border-radius:10px;padding:17px;
+  margin-bottom:16px;box-shadow:0 2px 7px #0000000a;
+}
+form{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:12px;
+}
+label{font-size:12px;font-weight:bold;color:#586477}
+input,select,textarea{
+  width:100%;padding:11px;border:1px solid #d6dce5;
+  border-radius:7px;background:white;margin-top:5px;
+  font-size:14px;color:var(--text);
+}
+button{cursor:pointer}
+.btn{
+  border:0;padding:10px 15px;border-radius:7px;
+  background:var(--primary);color:white;font-weight:bold;
+  font-size:13px;
+}
+.btn.green{background:var(--green)}
+.btn.red{background:var(--red)}
+.btn.gray{background:#e9edf2;color:var(--primary)}
+.actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:11px 9px;text-align:left;border-bottom:1px solid #e9edf2}
+th{background:#f1f4f8;color:var(--primary);white-space:nowrap}
+.table-wrap{overflow-x:auto}
+.status{
+  padding:5px 9px;border-radius:20px;font-size:11px;
+  font-weight:bold;background:#fff1d8;color:#97620a;white-space:nowrap;
+}
+.status.paid{background:#e0f4e8;color:#16733f}
+.status.cancel{background:#fbe3e3;color:#a32d2d}
+.val-pos{color:var(--green);font-weight:bold}
+.val-neg{color:var(--red);font-weight:bold}
+.muted{color:#718096;font-size:12px}
+.hidden{display:none!important}
+@media(max-width:600px){
+  main{padding:11px}
+  .panel{padding:13px}
+  header{padding:16px}
+  nav button{font-size:12px;padding:10px}
+  th,td{padding:9px 7px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>GESTÃO DE OBRAS</h1>
+  <p>Controle de obras, recebimentos, profissionais, pagamentos e despesas</p>
+</header>
+
+<nav>
+  <button class="active" onclick="showPage('inicio',this)">Painel</button>
+  <button onclick="showPage('obras',this)">Obras</button>
+  <button onclick="showPage('recebimentos',this)">Recebimentos</button>
+  <button onclick="showPage('pessoas',this)">Profissionais</button>
+  <button onclick="showPage('lancamentos',this)">Trabalho e pagamentos</button>
+  <button onclick="showPage('despesas',this)">Despesas</button>
+  <button onclick="showPage('historico',this)">Histórico por obra</button>
+  <button onclick="showPage('fechamento',this)">Fechamento</button>
+  <button onclick="showPage('categorias',this)">Categorias</button>
+  <button onclick="showPage('backup',this)">Backup</button>
+</nav>
+
+<main>
+
+<!-- PAINEL FINANCEIRO -->
+<section id="inicio" class="page active">
+<h2>Painel financeiro</h2>
+<div class="cards">
+  <div class="card"><small>Obras em andamento</small><strong id="kObras">0</strong></div>
+  <div class="card"><small>Profissionais ativos</small><strong id="kPessoas">0</strong></div>
+  <div class="card"><small>Valores contratados</small><strong id="kContratado">R$ 0,00</strong></div>
+  <div class="card"><small>Total recebido</small><strong class="green" id="kReceitas">R$ 0,00</strong></div>
+  <div class="card"><small>A receber (saldo)</small><strong class="orange" id="kAReceber">R$ 0,00</strong></div>
+  <div class="card"><small>Custos totais</small><strong class="red" id="kCustos">R$ 0,00</strong></div>
+  <div class="card"><small>A pagar (equipe)</small><strong id="kPagar">R$ 0,00</strong></div>
+  <div class="card"><small>Resultado (Recebido − Custos)</small><strong id="kResultado">R$ 0,00</strong></div>
+</div>
+<div class="panel">
+<h3>Resumo financeiro por obra</h3>
+<div class="table-wrap">
+<table>
+<thead>
+  <tr>
+    <th>Obra</th>
+    <th>Contratado</th>
+    <th>Recebido</th>
+    <th>A receber</th>
+    <th>Custos</th>
+    <th>Resultado</th>
+    <th>Ação</th>
+  </tr>
+</thead>
+<tbody id="resumoObras"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<!-- OBRAS -->
+<section id="obras" class="page">
+<h2>Cadastro de obras</h2>
+<div class="panel">
+<form id="formObra">
+<input type="hidden" id="obraId">
+<label>Nome da obra<input id="obraNome" required placeholder="Ex.: Reforma Casa João"></label>
+<label>Cliente<input id="obraCliente" placeholder="Nome do cliente"></label>
+<label>Endereço<input id="obraEndereco" placeholder="Endereço da obra"></label>
+<label>Valor contratado (R$)<input id="obraValor" type="number" min="0" step=".01" value="0"></label>
+<label>Data de início<input id="obraData" type="date"></label>
+<label>Status<select id="obraStatus"><option>Em andamento</option><option>Concluída</option><option>Paralisada</option></select></label>
+<div class="full actions">
+<button class="btn" type="submit">Salvar obra</button>
+<button class="btn gray" type="button" onclick="limparObra()">Limpar</button>
+</div>
+</form>
+</div>
+<div class="panel">
+<h3>Obras cadastradas</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Obra</th><th>Cliente</th><th>Contratado</th><th>Recebido</th><th>A receber</th><th>Status</th><th>Ações</th></tr></thead>
+<tbody id="listaObras"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<!-- RECEBIMENTOS -->
+<section id="recebimentos" class="page">
+<h2>Recebimentos de clientes</h2>
+<div class="panel">
+<form id="formRec">
+<input type="hidden" id="recId">
+<label>Data<input type="date" id="recData" required></label>
+<label>Obra<select id="recObra" required></select></label>
+<label>Valor recebido (R$)<input type="number" id="recValor" min="0.01" step=".01" required></label>
+<label>Forma de pagamento
+<select id="recForma">
+  <option>PIX</option>
+  <option>Transferência</option>
+  <option>Dinheiro</option>
+  <option>Cartão de débito</option>
+  <option>Cartão de crédito</option>
+  <option>Boleto</option>
+  <option>Cheque</option>
+</select></label>
+<label class="full">Descrição / parcela<input id="recDescricao" placeholder="Ex.: Entrada 30%, 2ª parcela..."></label>
+<div class="full muted" id="previaSaldoObra">Selecione uma obra para ver o saldo atual.</div>
+<div class="full actions">
+<button class="btn green" type="submit">Salvar recebimento</button>
+<button class="btn gray" type="button" onclick="limparRec()">Limpar</button>
+</div>
+</form>
+</div>
+<div class="panel">
+<h3>Recebimentos registrados</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Data</th><th>Obra</th><th>Descrição</th><th>Forma</th><th>Valor</th><th>Ações</th></tr></thead>
+<tbody id="listaRecebimentos"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<!-- PROFISSIONAIS -->
+<section id="pessoas" class="page">
+<h2>Profissionais</h2>
+<div class="panel">
+<form id="formPessoa">
+<input type="hidden" id="pessoaId">
+<label>Nome<input id="pessoaNome" required></label>
+<label>Função<input id="pessoaFuncao" placeholder="Pedreiro, pintor, ajudante..."></label>
+<label>Telefone<input id="pessoaTelefone"></label>
+<label>Modelo de pagamento
+<select id="pessoaModelo">
+<option>Diária</option><option>Semanal</option><option>Empreitada</option><option>Misto</option>
+</select></label>
+<label>Valor de referência (R$)<input id="pessoaValor" type="number" min="0" step=".01" value="0"></label>
+<label>Ativo?
+<select id="pessoaAtivo"><option>Sim</option><option>Não</option></select></label>
+<div class="full actions">
+<button class="btn" type="submit">Salvar profissional</button>
+<button class="btn gray" type="button" onclick="limparPessoa()">Limpar</button>
+</div>
+</form>
+</div>
+<div class="panel">
+<h3>Equipe cadastrada</h3>
+<div class="table-wrap">
+<table><thead><tr><th>Nome</th><th>Função</th><th>Modelo</th><th>Valor referência</th><th>Ativo</th><th>Ações</th></tr></thead>
+<tbody id="listaPessoas"></tbody></table>
+</div>
+</div>
+</section>
+
+<!-- LANÇAMENTOS -->
+<section id="lancamentos" class="page">
+<h2>Trabalho e pagamentos</h2>
+<div class="panel">
+<p class="muted">Registre cada profissional e obra separadamente. Ao selecionar o profissional, o valor de referência é preenchido automaticamente.</p>
+<form id="formLanc">
+<input type="hidden" id="lancId">
+<label>Data do serviço<input type="date" id="lancData" required></label>
+<label>Obra<select id="lancObra" required></select></label>
+<label>Profissional<select id="lancPessoa" required></select></label>
+<label>Tipo de pagamento
+<select id="lancTipo">
+<option>Diária</option><option>Semanal</option><option>Empreitada</option>
+</select></label>
+<label>Serviço / descrição<input id="lancDescricao" placeholder="Ex.: Assentamento de piso"></label>
+<label>Quantidade de dias/unidades<input type="number" id="lancQtd" min="0" step=".01" value="1"></label>
+<label>Valor unitário ou total (R$)<input type="number" id="lancValor" min="0" step=".01" required></label>
+<label>Passagem (R$)<input type="number" id="lancPassagem" min="0" step=".01" value="0"></label>
+<label>Adiantamento (R$)<input type="number" id="lancAdiantamento" min="0" step=".01" value="0"></label>
+<label>Ajuste (+/-) (R$)<input type="number" id="lancAjuste" step=".01" value="0"></label>
+<label>Status
+<select id="lancStatus"><option>Pendente</option><option>Pago</option></select></label>
+<div class="full muted" id="previa">Líquido previsto: R$ 0,00</div>
+<div class="full actions">
+<button class="btn" type="submit">Salvar lançamento</button>
+<button class="btn gray" type="button" onclick="limparLanc()">Limpar</button>
+</div>
+</form>
+</div>
+<div class="panel">
+<h3>Histórico de trabalho e pagamentos</h3>
+<div class="table-wrap">
+<table><thead><tr><th>Data</th><th>Obra</th><th>Profissional</th><th>Trabalho</th><th>Passagem</th><th>Líquido</th><th>Status</th><th>Ações</th></tr></thead>
+<tbody id="listaLanc"></tbody></table>
+</div>
+</div>
+</section>
+
+<!-- DESPESAS -->
+<section id="despesas" class="page">
+<h2>Despesas das obras</h2>
+<div class="panel">
+<form id="formDesp">
+<input type="hidden" id="despId">
+<label>Data<input type="date" id="despData" required></label>
+<label>Obra<select id="despObra" required></select></label>
+<label>Categoria<select id="despCategoria" required></select></label>
+<label>Descrição<input id="despDescricao" required placeholder="Ex.: Compra de cimento"></label>
+<label>Fornecedor<input id="despFornecedor"></label>
+<label>Valor (R$)<input type="number" id="despValor" min="0" step=".01" required></label>
+<label>Situação<select id="despStatus"><option>Pago</option><option>Pendente</option></select></label>
+<div class="full actions">
+<button class="btn" type="submit">Salvar despesa</button>
+<button class="btn gray" type="button" onclick="limparDesp()">Limpar</button>
+</div>
+</form>
+</div>
+<div class="panel">
+<h3>Despesas registradas</h3>
+<div class="table-wrap">
+<table><thead><tr><th>Data</th><th>Obra</th><th>Categoria</th><th>Descrição</th><th>Valor</th><th>Situação</th><th>Ações</th></tr></thead>
+<tbody id="listaDespesas"></tbody></table>
+</div>
+</div>
+</section>
+
+<!-- HISTÓRICO POR OBRA -->
+<section id="historico" class="page">
+<h2>Histórico por obra</h2>
+<div class="panel">
+<label>Selecione a obra para consultar entradas e saídas
+<select id="histObra" onchange="renderHistorico()"></select>
+</label>
+<div class="cards" style="margin-top:16px">
+  <div class="card"><small>Valor contratado</small><strong id="hContratado">R$ 0,00</strong></div>
+  <div class="card"><small>Total recebido</small><strong class="green" id="hRecebido">R$ 0,00</strong></div>
+  <div class="card"><small>Falta receber</small><strong class="orange" id="hFalta">R$ 0,00</strong></div>
+  <div class="card"><small>Custos (mão de obra + despesas)</small><strong class="red" id="hCustos">R$ 0,00</strong></div>
+  <div class="card"><small>Resultado atual</small><strong id="hResultado">R$ 0,00</strong></div>
+</div>
+</div>
+<div class="panel">
+<h3>Extrato completo da obra</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Data</th><th>Tipo</th><th>Categoria / Profissional</th><th>Descrição</th><th>Entrada</th><th>Saída</th></tr></thead>
+<tbody id="listaHistorico"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<!-- FECHAMENTO -->
+<section id="fechamento" class="page">
+<h2>Fechamento semanal</h2>
+<div class="panel">
+<label>Data inicial da semana
+<input type="date" id="semanaInicio">
+</label>
+<div class="cards" style="margin-top:15px">
+<div class="card"><small>Mão de obra</small><strong id="fMao">R$ 0,00</strong></div>
+<div class="card"><small>Passagens</small><strong id="fPass">R$ 0,00</strong></div>
+<div class="card"><small>Adiantamentos</small><strong id="fAdiant">R$ 0,00</strong></div>
+<div class="card"><small>Total líquido</small><strong id="fTotal">R$ 0,00</strong></div>
+<div class="card"><small>Já pago</small><strong id="fPago">R$ 0,00</strong></div>
+<div class="card"><small>Pendente</small><strong id="fPendente">R$ 0,00</strong></div>
+</div>
+</div>
+<div class="panel">
+<h3>Profissionais da semana</h3>
+<div class="table-wrap">
+<table><thead><tr><th>Profissional</th><th>Obra</th><th>Trabalho</th><th>Passagem</th><th>Adiantamento</th><th>Líquido</th><th>Status</th><th>Ação</th></tr></thead>
+<tbody id="listaSemana"></tbody></table>
+</div>
+</div>
+</section>
+
+<!-- CATEGORIAS -->
+<section id="categorias" class="page">
+<h2>Categorias de despesas</h2>
+<div class="panel">
+<form id="formCat">
+<label>Nova categoria<input id="catNome" required placeholder="Ex.: Acabamento, Elétrica, Hidráulica..."></label>
+<div class="actions" style="align-items:flex-end">
+<button class="btn" type="submit">Adicionar categoria</button>
+</div>
+</form>
+</div>
+<div class="panel">
+<h3>Categorias cadastradas (reutilizáveis)</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Categoria</th><th>Ações</th></tr></thead>
+<tbody id="listaCategorias"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<!-- BACKUP -->
+<section id="backup" class="page">
+<h2>Segurança dos dados</h2>
+<div class="panel">
+<h3>Backup e restauração</h3>
+<p>Os dados ficam salvos no navegador deste dispositivo. Faça backups frequentes para não perder informações.</p>
+<div class="actions">
+<button class="btn green" onclick="exportar()">Baixar backup (JSON)</button>
+<label class="btn gray">Restaurar backup
+<input type="file" accept=".json" onchange="importar(event)" style="display:none">
+</label>
+</div>
+<p class="muted">O backup inclui obras, recebimentos, profissionais, lançamentos, despesas e categorias. Compatível com backups antigos.</p>
+</div>
+<div class="panel">
+<h3>Exportar relatórios</h3>
+<div class="actions">
+<button class="btn" onclick="exportarCSV()">Exportar lançamentos (CSV)</button>
+<button class="btn green" onclick="exportarRecebimentosCSV()">Exportar recebimentos (CSV)</button>
+</div>
+</div>
+<div class="panel">
+<h3>Limpeza</h3>
+<p class="muted">Apaga todos os dados armazenados neste navegador. Faça um backup antes.</p>
+<button class="btn red" onclick="limparTudo()">Apagar todos os dados</button>
+</div>
+</section>
+
+</main>
+
+<script>
+const KEY="gestao_obras_v1";
+const CATEGORIAS_PADRAO=[
+  "Material","Alimentação","Ferramentas","Equipamentos","Combustível",
+  "Frete","Locação","Terceiros","Transporte","EPIs","Taxas","Outros"
+];
+
+function normalizarDB(raw){
+  return {
+    obras: Array.isArray(raw?.obras) ? raw.obras : [],
+    pessoas: Array.isArray(raw?.pessoas) ? raw.pessoas : [],
+    lancamentos: Array.isArray(raw?.lancamentos) ? raw.lancamentos : [],
+    despesas: Array.isArray(raw?.despesas) ? raw.despesas : [],
+    recebimentos: Array.isArray(raw?.recebimentos) ? raw.recebimentos : [],
+    categorias: Array.isArray(raw?.categorias) && raw.categorias.length ? raw.categorias : [...CATEGORIAS_PADRAO]
+  };
+}
+
+let db=normalizarDB(JSON.parse(localStorage.getItem(KEY)||"{}"));
+
+function save(){
+  localStorage.setItem(KEY,JSON.stringify(db));
+  render();
+}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function money(v){return Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
+function val(id){return document.getElementById(id).value}
+function num(id){return Number(val(id)||0)}
+function set(id,v){document.getElementById(id).value=v??""}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function obraById(obraId){return db.obras.find(x=>x.id===obraId)}
+function obraNome(obraId){return obraById(obraId)?.nome||"Obra removida"}
+function pessoaNome(pessoaId){return db.pessoas.find(x=>x.id===pessoaId)?.nome||"Profissional removido"}
+
+function showPage(pageId,btn){
+  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+  document.getElementById(pageId).classList.add("active");
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+  if(btn)btn.classList.add("active");
+  render();
+}
+function irParaHistorico(obraId){
+  set("histObra",obraId);
+  showPage("historico",document.querySelectorAll("nav button")[6]);
+}
+function options(selectId,items,selected,placeholder="Selecione"){
+  const el=document.getElementById(selectId);
+  const current=selected!==undefined ? selected : el.value;
+  el.innerHTML=`<option value="">${esc(placeholder)}</option>`+items.map(x=>
+    `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
+  if(current && items.some(x=>x.id===current))el.value=current;
+}
+function calcular(x){
+  const trabalho=x.tipo==="Diária" ? Number(x.qtd||0)*Number(x.valor||0) : Number(x.valor||0);
+  const passagem=Number(x.passagem||0);
+  const adiantamento=Number(x.adiantamento||0);
+  const ajuste=Number(x.ajuste||0);
+  return {trabalho,passagem,adiantamento,liquido:trabalho+passagem-adiantamento+ajuste};
+}
+function resumoFinanceiroObra(obraId){
+  const o=obraById(obraId);
+  const contratado=Number(o?.valor||0);
+  const recebido=db.recebimentos.filter(x=>x.obra===obraId).reduce((s,x)=>s+Number(x.valor||0),0);
+  const mao=db.lancamentos.filter(x=>x.obra===obraId).reduce((s,x)=>{const c=calcular(x);return s+c.trabalho+c.passagem},0);
+  const desp=db.despesas.filter(x=>x.obra===obraId).reduce((s,x)=>s+Number(x.valor||0),0);
+  const custos=mao+desp;
+  return {contratado,recebido,faltaReceber:contratado-recebido,mao,desp,custos,resultado:recebido-custos};
+}
+function dataLocal(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function dataSemana(d){
+  const x=new Date(d+"T12:00:00");
+  const dia=(x.getDay()+6)%7;
+  x.setDate(x.getDate()-dia);
+  return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`;
+}
+
+// OBRAS
+function limparObra(){document.getElementById("formObra").reset();set("obraId","")}
+document.getElementById("formObra").onsubmit=e=>{
+ e.preventDefault();
+ const idAtual=val("obraId");
+ const obj={id:idAtual||id(),nome:val("obraNome").trim(),cliente:val("obraCliente").trim(),
+ endereco:val("obraEndereco").trim(),valor:num("obraValor"),data:val("obraData"),status:val("obraStatus")};
+ if(idAtual)db.obras=db.obras.map(x=>x.id===idAtual?obj:x);else db.obras.push(obj);
+ limparObra();save();
+};
+function editarObra(obraId){
+ const x=db.obras.find(a=>a.id===obraId);if(!x)return;
+ set("obraId",x.id);set("obraNome",x.nome);set("obraCliente",x.cliente);
+ set("obraEndereco",x.endereco);set("obraValor",x.valor);set("obraData",x.data);set("obraStatus",x.status);
+ showPage("obras",document.querySelectorAll("nav button")[1]);
+}
+function excluirObra(obraId){
+ if(!confirm("Excluir esta obra? Os registros vinculados serão mantidos, mas sem o nome da obra."))return;
+ db.obras=db.obras.filter(x=>x.id!==obraId);save();
+}
+
+// RECEBIMENTOS
+function limparRec(){
+ document.getElementById("formRec").reset();
+ set("recId","");
+ set("recData",dataLocal());
+ atualizarPreviaSaldoObra();
+}
+function atualizarPreviaSaldoObra(){
+ const obraId=val("recObra");
+ const el=document.getElementById("previaSaldoObra");
+ if(!obraId){el.textContent="Selecione uma obra para ver o saldo atual.";return;}
+ const r=resumoFinanceiroObra(obraId);
+ el.textContent=`Contratado: ${money(r.contratado)} | Já recebido: ${money(r.recebido)} | Falta receber: ${money(r.faltaReceber)}`;
+}
+document.getElementById("recObra").addEventListener("change",atualizarPreviaSaldoObra);
+document.getElementById("formRec").onsubmit=e=>{
+ e.preventDefault();
+ const idAtual=val("recId");
+ const obj={
+   id:idAtual||id(),
+   data:val("recData"),
+   obra:val("recObra"),
+   valor:num("recValor"),
+   forma:val("recForma"),
+   descricao:val("recDescricao").trim()
+ };
+ if(idAtual)db.recebimentos=db.recebimentos.map(x=>x.id===idAtual?obj:x);
+ else db.recebimentos.push(obj);
+ limparRec();save();
+};
+function editarRec(recId){
+ const x=db.recebimentos.find(a=>a.id===recId);if(!x)return;
+ set("recId",x.id);set("recData",x.data);set("recObra",x.obra);
+ set("recValor",x.valor);set("recForma",x.forma);set("recDescricao",x.descricao);
+ atualizarPreviaSaldoObra();
+ showPage("recebimentos",document.querySelectorAll("nav button")[2]);
+}
+function excluirRec(recId){
+ if(!confirm("Excluir este recebimento?"))return;
+ db.recebimentos=db.recebimentos.filter(x=>x.id!==recId);save();
+}
+
+// PROFISSIONAIS
+function limparPessoa(){document.getElementById("formPessoa").reset();set("pessoaId","")}
+document.getElementById("formPessoa").onsubmit=e=>{
+ e.preventDefault();
+ const idAtual=val("pessoaId");
+ const obj={id:idAtual||id(),nome:val("pessoaNome").trim(),funcao:val("pessoaFuncao").trim(),
+ telefone:val("pessoaTelefone").trim(),modelo:val("pessoaModelo"),valor:num("pessoaValor"),ativo:val("pessoaAtivo")};
+ if(idAtual)db.pessoas=db.pessoas.map(x=>x.id===idAtual?obj:x);else db.pessoas.push(obj);
+ limparPessoa();save();
+};
+function editarPessoa(pessoaId){
+ const x=db.pessoas.find(a=>a.id===pessoaId);if(!x)return;
+ set("pessoaId",x.id);set("pessoaNome",x.nome);set("pessoaFuncao",x.funcao);
+ set("pessoaTelefone",x.telefone);set("pessoaModelo",x.modelo);
+ set("pessoaValor",x.valor);set("pessoaAtivo",x.ativo);
+ showPage("pessoas",document.querySelectorAll("nav button")[3]);
+}
+function excluirPessoa(pessoaId){
+ if(!confirm("Excluir profissional?"))return;
+ db.pessoas=db.pessoas.filter(x=>x.id!==pessoaId);save();
+}
+
+// LANÇAMENTOS
+function limparLanc(){
+ document.getElementById("formLanc").reset();
+ set("lancId","");set("lancData",dataLocal());
+ set("lancQtd",1);set("lancPassagem",0);set("lancAdiantamento",0);set("lancAjuste",0);
+ atualizarPrevia();
+}
+function previa(){
+ const tipo=val("lancTipo"),q=num("lancQtd"),v=num("lancValor");
+ const liquido=(tipo==="Diária"?q*v:v)+num("lancPassagem")-num("lancAdiantamento")+num("lancAjuste");
+ document.getElementById("previa").textContent="Líquido previsto: "+money(liquido);
+}
+function atualizarPrevia(){
+ ["lancTipo","lancQtd","lancValor","lancPassagem","lancAdiantamento","lancAjuste"].forEach(i=>document.getElementById(i).oninput=previa);
+ previa();
+}
+document.getElementById("lancPessoa").addEventListener("change",()=>{
+ const p=db.pessoas.find(x=>x.id===val("lancPessoa"));
+ if(!p||val("lancId"))return;
+ if(["Diária","Semanal","Empreitada"].includes(p.modelo))set("lancTipo",p.modelo);
+ if(p.valor>0)set("lancValor",p.valor);
+ previa();
+});
+document.getElementById("formLanc").onsubmit=e=>{
+ e.preventDefault();
+ const idAtual=val("lancId");
+ const obj={id:idAtual||id(),data:val("lancData"),obra:val("lancObra"),pessoa:val("lancPessoa"),
+ tipo:val("lancTipo"),descricao:val("lancDescricao").trim(),qtd:num("lancQtd"),
+ valor:num("lancValor"),passagem:num("lancPassagem"),adiantamento:num("lancAdiantamento"),
+ ajuste:num("lancAjuste"),status:val("lancStatus")};
+ if(idAtual)db.lancamentos=db.lancamentos.map(x=>x.id===idAtual?obj:x);else db.lancamentos.push(obj);
+ limparLanc();save();
+};
+function editarLanc(lancId){
+ const x=db.lancamentos.find(a=>a.id===lancId);if(!x)return;
+ set("lancId",x.id);set("lancData",x.data);set("lancObra",x.obra);set("lancPessoa",x.pessoa);
+ set("lancTipo",x.tipo);set("lancDescricao",x.descricao);set("lancQtd",x.qtd);
+ set("lancValor",x.valor);set("lancPassagem",x.passagem);set("lancAdiantamento",x.adiantamento);
+ set("lancAjuste",x.ajuste);set("lancStatus",x.status);
+ atualizarPrevia();showPage("lancamentos",document.querySelectorAll("nav button")[4]);
+}
+function excluirLanc(lancId){
+ if(!confirm("Excluir lançamento?"))return;
+ db.lancamentos=db.lancamentos.filter(x=>x.id!==lancId);save();
+}
+function marcarPago(lancId){
+ const x=db.lancamentos.find(a=>a.id===lancId);if(!x)return;
+ x.status=x.status==="Pago"?"Pendente":"Pago";save();
+}
+
+// DESPESAS
+function limparDesp(){document.getElementById("formDesp").reset();set("despId","");set("despData",dataLocal())}
+document.getElementById("formDesp").onsubmit=e=>{
+ e.preventDefault();
+ const idAtual=val("despId");
+ const obj={id:idAtual||id(),data:val("despData"),obra:val("despObra"),
+ categoria:val("despCategoria"),descricao:val("despDescricao").trim(),
+ fornecedor:val("despFornecedor").trim(),valor:num("despValor"),status:val("despStatus")};
+ if(idAtual)db.despesas=db.despesas.map(x=>x.id===idAtual?obj:x);else db.despesas.push(obj);
+ limparDesp();save();
+};
+function editarDesp(despId){
+ const x=db.despesas.find(a=>a.id===despId);if(!x)return;
+ set("despId",x.id);set("despData",x.data);set("despObra",x.obra);
+ set("despCategoria",x.categoria);set("despDescricao",x.descricao);
+ set("despFornecedor",x.fornecedor);set("despValor",x.valor);set("despStatus",x.status);
+ showPage("despesas",document.querySelectorAll("nav button")[5]);
+}
+function excluirDesp(despId){
+ if(!confirm("Excluir despesa?"))return;
+ db.despesas=db.despesas.filter(x=>x.id!==despId);save();
+}
+
+// CATEGORIAS
+document.getElementById("formCat").onsubmit=e=>{
+ e.preventDefault();
+ const nome=val("catNome").trim();
+ if(!nome)return;
+ if(db.categorias.some(c=>c.toLowerCase()===nome.toLowerCase())){
+   alert("Essa categoria já existe.");return;
+ }
+ db.categorias.push(nome);
+ db.categorias.sort((a,b)=>a.localeCompare(b,"pt-BR"));
+ set("catNome","");
+ save();
+};
+function excluirCat(nome){
+ if(!confirm(`Excluir a categoria "${nome}"?`))return;
+ db.categorias=db.categorias.filter(c=>c!==nome);
+ save();
+}
+
+// HISTÓRICO POR OBRA
+function renderHistorico(){
+ const obraId=val("histObra");
+ const tbody=document.getElementById("listaHistorico");
+ if(!obraId){
+   ["hContratado","hRecebido","hFalta","hCustos","hResultado"].forEach(i=>document.getElementById(i).textContent=money(0));
+   tbody.innerHTML='<tr><td colspan="6">Selecione uma obra acima.</td></tr>';
+   return;
+ }
+ const r=resumoFinanceiroObra(obraId);
+ document.getElementById("hContratado").textContent=money(r.contratado);
+ document.getElementById("hRecebido").textContent=money(r.recebido);
+ document.getElementById("hFalta").textContent=money(r.faltaReceber);
+ document.getElementById("hCustos").textContent=money(r.custos);
+ const hRes=document.getElementById("hResultado");
+ hRes.textContent=money(r.resultado);
+ hRes.className=r.resultado>=0?"green":"red";
+
+ const movs=[];
+ db.recebimentos.filter(x=>x.obra===obraId).forEach(x=>{
+   movs.push({data:x.data,tipo:"Recebimento",ref:x.forma,desc:x.descricao||"Pagamento do cliente",ent:Number(x.valor||0),sai:0});
+ });
+ db.lancamentos.filter(x=>x.obra===obraId).forEach(x=>{
+   const c=calcular(x);
+   movs.push({data:x.data,tipo:"Mão de obra",ref:pessoaNome(x.pessoa),desc:x.descricao||x.tipo,ent:0,sai:c.trabalho+c.passagem});
+ });
+ db.despesas.filter(x=>x.obra===obraId).forEach(x=>{
+   movs.push({data:x.data,tipo:"Despesa",ref:x.categoria,desc:x.descricao,ent:0,sai:Number(x.valor||0)});
+ });
+ movs.sort((a,b)=>b.data.localeCompare(a.data));
+
+ tbody.innerHTML=movs.map(m=>`<tr>
+   <td>${esc(m.data)}</td>
+   <td><span class="status ${m.ent>0?"paid":"cancel"}">${esc(m.tipo)}</span></td>
+   <td>${esc(m.ref)}</td>
+   <td>${esc(m.desc)}</td>
+   <td class="val-pos">${m.ent>0?money(m.ent):"—"}</td>
+   <td class="val-neg">${m.sai>0?money(m.sai):"—"}</td>
+ </tr>`).join("")||'<tr><td colspan="6">Nenhuma movimentação registrada para esta obra.</td></tr>';
+}
+
+// FECHAMENTO
+function atualizarFechamento(){
+ const inicio=val("semanaInicio");
+ if(!inicio)return;
+ const itens=db.lancamentos.filter(x=>dataSemana(x.data)===dataSemana(inicio));
+ let mao=0,pass=0,adiant=0,total=0,pago=0,pend=0;
+ itens.forEach(x=>{
+  const c=calcular(x);mao+=c.trabalho;pass+=c.passagem;adiant+=c.adiantamento;total+=c.liquido;
+  if(x.status==="Pago")pago+=c.liquido;else pend+=c.liquido;
+ });
+ document.getElementById("fMao").textContent=money(mao);
+ document.getElementById("fPass").textContent=money(pass);
+ document.getElementById("fAdiant").textContent=money(adiant);
+ document.getElementById("fTotal").textContent=money(total);
+ document.getElementById("fPago").textContent=money(pago);
+ document.getElementById("fPendente").textContent=money(pend);
+ document.getElementById("listaSemana").innerHTML=itens.map(x=>{
+  const c=calcular(x);
+  return `<tr><td>${esc(pessoaNome(x.pessoa))}</td><td>${esc(obraNome(x.obra))}</td>
+  <td>${money(c.trabalho)}</td><td>${money(c.passagem)}</td><td>${money(c.adiantamento)}</td>
+  <td><b>${money(c.liquido)}</b></td>
+  <td><span class="status ${x.status==="Pago"?"paid":""}">${esc(x.status)}</span></td>
+  <td><button class="btn green" onclick="marcarPago('${x.id}')">${x.status==="Pago"?"Desfazer":"Marcar pago"}</button></td></tr>`;
+ }).join("")||'<tr><td colspan="8">Nenhum lançamento nesta semana.</td></tr>';
+}
+document.getElementById("semanaInicio").addEventListener("change",atualizarFechamento);
+
+// RENDERIZAÇÃO
+function render(){
+ const obrasOpts=db.obras.map(x=>({id:x.id,nome:x.nome}));
+ options("lancObra",obrasOpts);
+ options("despObra",obrasOpts);
+ options("recObra",obrasOpts);
+ options("histObra",obrasOpts);
+ options("lancPessoa",db.pessoas.filter(x=>x.ativo==="Sim").map(x=>({id:x.id,nome:x.nome})));
+ options("despCategoria",db.categorias.map(c=>({id:c,nome:c})),val("despCategoria"),"Selecione");
+
+ document.getElementById("listaObras").innerHTML=db.obras.map(x=>{
+  const r=resumoFinanceiroObra(x.id);
+  return `<tr>
+    <td>${esc(x.nome)}</td>
+    <td>${esc(x.cliente)}</td>
+    <td>${money(r.contratado)}</td>
+    <td class="val-pos">${money(r.recebido)}</td>
+    <td class="${r.faltaReceber>0?"val-neg":""}">${money(r.faltaReceber)}</td>
+    <td>${esc(x.status)}</td>
+    <td class="actions">
+      <button class="btn" onclick="irParaHistorico('${x.id}')">Extrato</button>
+      <button class="btn gray" onclick="editarObra('${x.id}')">Editar</button>
+      <button class="btn red" onclick="excluirObra('${x.id}')">Excluir</button>
+    </td>
+  </tr>`;
+ }).join("")||'<tr><td colspan="7">Cadastre sua primeira obra.</td></tr>';
+
+ document.getElementById("listaRecebimentos").innerHTML=db.recebimentos.slice().sort((a,b)=>b.data.localeCompare(a.data)).map(x=>
+ `<tr>
+   <td>${esc(x.data)}</td>
+   <td>${esc(obraNome(x.obra))}</td>
+   <td>${esc(x.descricao||"—")}</td>
+   <td>${esc(x.forma)}</td>
+   <td class="val-pos">${money(x.valor)}</td>
+   <td class="actions">
+     <button class="btn gray" onclick="editarRec('${x.id}')">Editar</button>
+     <button class="btn red" onclick="excluirRec('${x.id}')">Excluir</button>
+   </td>
+ </tr>`).join("")||'<tr><td colspan="6">Nenhum recebimento registrado.</td></tr>';
+
+ document.getElementById("listaPessoas").innerHTML=db.pessoas.map(x=>
+ `<tr><td>${esc(x.nome)}</td><td>${esc(x.funcao)}</td><td>${esc(x.modelo)}</td>
+ <td>${money(x.valor)}</td><td>${esc(x.ativo)}</td><td class="actions">
+ <button class="btn gray" onclick="editarPessoa('${x.id}')">Editar</button>
+ <button class="btn red" onclick="excluirPessoa('${x.id}')">Excluir</button></td></tr>`
+ ).join("")||'<tr><td colspan="6">Nenhum profissional cadastrado.</td></tr>';
+
+ document.getElementById("listaLanc").innerHTML=db.lancamentos.slice().sort((a,b)=>b.data.localeCompare(a.data)).map(x=>{
+ const c=calcular(x);
+ return `<tr><td>${esc(x.data)}</td><td>${esc(obraNome(x.obra))}</td>
+ <td>${esc(pessoaNome(x.pessoa))}</td><td>${money(c.trabalho)}</td>
+ <td>${money(c.passagem)}</td><td><b>${money(c.liquido)}</b></td>
+ <td><span class="status ${x.status==="Pago"?"paid":""}">${esc(x.status)}</span></td>
+ <td class="actions"><button class="btn gray" onclick="editarLanc('${x.id}')">Editar</button>
+ <button class="btn red" onclick="excluirLanc('${x.id}')">Excluir</button></td></tr>`;
+ }).join("")||'<tr><td colspan="8">Nenhum lançamento registrado.</td></tr>';
+
+ document.getElementById("listaDespesas").innerHTML=db.despesas.slice().sort((a,b)=>b.data.localeCompare(a.data)).map(x=>
+ `<tr><td>${esc(x.data)}</td><td>${esc(obraNome(x.obra))}</td>
+ <td>${esc(x.categoria)}</td><td>${esc(x.descricao)}</td><td>${money(x.valor)}</td>
+ <td><span class="status ${x.status==="Pago"?"paid":""}">${esc(x.status)}</span></td>
+ <td class="actions"><button class="btn gray" onclick="editarDesp('${x.id}')">Editar</button>
+ <button class="btn red" onclick="excluirDesp('${x.id}')">Excluir</button></td></tr>`
+ ).join("")||'<tr><td colspan="7">Nenhuma despesa registrada.</td></tr>';
+
+ document.getElementById("listaCategorias").innerHTML=db.categorias.map(c=>
+ `<tr><td>${esc(c)}</td><td><button class="btn red" onclick="excluirCat('${esc(c).replace(/'/g,"\\'")}')">Excluir</button></td></tr>`
+ ).join("")||'<tr><td colspan="2">Nenhuma categoria cadastrada.</td></tr>';
+
+ const totalContratado=db.obras.reduce((s,x)=>s+Number(x.valor||0),0);
+ const totalReceitas=db.recebimentos.reduce((s,x)=>s+Number(x.valor||0),0);
+ const totalAReceber=totalContratado-totalReceitas;
+ const custosMao=db.lancamentos.reduce((s,x)=>s+calcular(x).trabalho+calcular(x).passagem,0);
+ const totalDespesas=db.despesas.reduce((s,x)=>s+Number(x.valor||0),0);
+ const totalCustos=custosMao+totalDespesas;
+ const pagar=db.lancamentos.filter(x=>x.status!=="Pago").reduce((s,x)=>s+calcular(x).liquido,0);
+ const resultado=totalReceitas-totalCustos;
+
+ document.getElementById("kObras").textContent=db.obras.filter(x=>x.status==="Em andamento").length;
+ document.getElementById("kPessoas").textContent=db.pessoas.filter(x=>x.ativo==="Sim").length;
+ document.getElementById("kContratado").textContent=money(totalContratado);
+ document.getElementById("kReceitas").textContent=money(totalReceitas);
+ document.getElementById("kAReceber").textContent=money(totalAReceber);
+ document.getElementById("kCustos").textContent=money(totalCustos);
+ document.getElementById("kPagar").textContent=money(pagar);
+ const elRes=document.getElementById("kResultado");
+ elRes.textContent=money(resultado);
+ elRes.className=resultado>=0?"green":"red";
+
+ document.getElementById("resumoObras").innerHTML=db.obras.map(o=>{
+  const r=resumoFinanceiroObra(o.id);
+  return `<tr>
+    <td>${esc(o.nome)}</td>
+    <td>${money(r.contratado)}</td>
+    <td class="val-pos">${money(r.recebido)}</td>
+    <td>${money(r.faltaReceber)}</td>
+    <td class="val-neg">${money(r.custos)}</td>
+    <td class="${r.resultado>=0?"val-pos":"val-neg"}">${money(r.resultado)}</td>
+    <td><button class="btn gray" onclick="irParaHistorico('${o.id}')">Ver extrato</button></td>
+  </tr>`;
+ }).join("")||'<tr><td colspan="7">Cadastre uma obra.</td></tr>';
+
+ atualizarPreviaSaldoObra();
+ renderHistorico();
+ if(val("semanaInicio"))atualizarFechamento();
+}
+
+// BACKUP & EXPORTAÇÃO
+function exportar(){
+ const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
+ baixar(blob,"backup_gestao_obras_v2.json");
+}
+function importar(e){
+ const file=e.target.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const x=JSON.parse(reader.result);
+   if(!Array.isArray(x.obras)||!Array.isArray(x.pessoas)||!Array.isArray(x.lancamentos)||!Array.isArray(x.despesas))throw Error();
+   if(!confirm("Restaurar backup? Os dados atuais serão substituídos."))return;
+   db=normalizarDB(x);
+   save();
+   alert("Backup restaurado com sucesso!");
+  }catch{alert("Arquivo de backup inválido.");}
+  e.target.value="";
+ };
+ reader.readAsText(file);
+}
+function baixar(blob,nome){
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nome;a.click();
+ URL.revokeObjectURL(a.href);
+}
+function exportarCSV(){
+ const linhas=[["Data","Obra","Profissional","Serviço","Tipo","Trabalho","Passagem","Adiantamento","Ajuste","Líquido","Status"]];
+ db.lancamentos.forEach(x=>{
+  const c=calcular(x);
+  linhas.push([x.data,obraNome(x.obra),pessoaNome(x.pessoa),x.descricao,x.tipo,c.trabalho,c.passagem,c.adiantamento,x.ajuste,c.liquido,x.status]);
+ });
+ const csv="\uFEFF"+linhas.map(l=>l.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\n");
+ baixar(new Blob([csv],{type:"text/csv;charset=utf-8"}),"lancamentos_obras.csv");
+}
+function exportarRecebimentosCSV(){
+ const linhas=[["Data","Obra","Forma de pagamento","Descrição","Valor"]];
+ db.recebimentos.forEach(x=>{
+  linhas.push([x.data,obraNome(x.obra),x.forma,x.descricao,x.valor]);
+ });
+ const csv="\uFEFF"+linhas.map(l=>l.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\n");
+ baixar(new Blob([csv],{type:"text/csv;charset=utf-8"}),"recebimentos_obras.csv");
+}
+function limparTudo(){
+ if(!confirm("ATENÇÃO: apagar TODOS os dados? Esta ação não pode ser desfeita."))return;
+ db=normalizarDB({});
+ save();
+}
+
+// Inicialização
+set("recData",dataLocal());
+set("lancData",dataLocal());
+set("despData",dataLocal());
+set("semanaInicio",dataSemana(dataLocal()));
+atualizarPrevia();
+render();
+</script>
+</body>
+</html>
